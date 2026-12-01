@@ -73,11 +73,11 @@ python3 tests/smoke.py /path/to/ffmpeg /path/to/ffprobe --gpu
 
 The GPU test requires an NVIDIA GPU and the runtime encode and decode libraries. It also checks empty hardware output and the visible dimensions of shared frames composited by `overlay_cuda`, and fails if a required pipeline cannot run. To verify error propagation, run `python3 tests/cuda_faults.py /path/to/configured-ffmpeg-build`: it rebuilds instrumented copies in a temporary directory and requires the production build dependencies and a working NVIDIA GPU.
 
-The GitHub validation workflow runs the CPU and CUDA suites. The image publication workflow, `.gitea/workflows/build-image.yml`, builds the amd64 and arm64 images, runs `validate.sh --cpu` inside the amd64 image and the smoke suite against the binaries of both architectures, and pushes only after these pass. Hardware runtime checks still require the matching devices.
+The GitHub validation workflow runs the CPU and CUDA suites. The image publication workflow, `.gitea/workflows/build-image.yml`, builds the amd64 and arm64 images, runs `validate.sh --cpu` inside the amd64 image and the smoke suite against the binaries of both architectures, and pushes only after these pass. It runs on a change to the build files on `main`, on request, and every Monday at 01:00 UTC, so the image picks up the current packages of its base. Hardware runtime checks still require the matching devices.
 
 ## Container image
 
-Release images are published as `getmatinee/matinee-ffmpeg` on Docker Hub and as `ghcr.io/getmatinee/matinee-ffmpeg`, tagged with the FFmpeg version, the commit SHA and `latest`. The backend image consumes the Docker Hub image by default through its `FFMPEG_IMAGE` build argument, so nothing needs to be built here for a normal deployment.
+Release images are published as `getmatinee/matinee-ffmpeg` on Docker Hub and as `ghcr.io/getmatinee/matinee-ffmpeg`, tagged with the FFmpeg version, the FFmpeg version and build date such as `9.0.2-20261207`, the commit SHA and `latest`. The backend image consumes the Docker Hub image by default through its `FFMPEG_IMAGE` build argument, so nothing needs to be built here for a normal deployment.
 
 To build a local image variant from the root of this repository, run the following command. It produces the image `matinee-ffmpeg:local` with FFmpeg under `/opt/matinee-ffmpeg`:
 
@@ -100,7 +100,7 @@ Some of the patches in this series were taken downstream from [jellyfin-ffmpeg](
 
 ## Support the project
 
-Matinee is free software. You can support its maintenance through [GitHub Sponsors](https://github.com/sponsors/getmatinee) or [Ko-fi](https://ko-fi.com/matinee). Building the apps from source is free of charge. Store subscription billing for the phone apps is not implemented in this release. See [Support the project](https://github.com/getmatinee/matinee#support-the-project).
+Matinee is free software. You can support its maintenance through [GitHub Sponsors](https://github.com/sponsors/getmatinee) or [Ko-fi](https://ko-fi.com/matinee). Building the apps from source is free of charge. The phone and tablet apps cost CHF 3 once in the Apple App Store and on Google Play, and the TV app is free of charge. See [Support the project](https://github.com/getmatinee/matinee#support-the-project).
 
 ## License
 
