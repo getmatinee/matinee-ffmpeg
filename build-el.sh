@@ -34,9 +34,13 @@ git -C x264 checkout --quiet --detach FETCH_HEAD
 curl -fsSL -o x265.tar.gz \
     "https://bitbucket.org/multicoreware/x265_git/downloads/x265_${X265_VERSION}.tar.gz"
 mkdir x265 && tar -xf x265.tar.gz -C x265 --strip-components=1
+x265_sve2=ON
+if [ "$(uname -m)" = aarch64 ] && ! echo 'int main(void) { return 0; }' | gcc -march=armv9-a -x c -fsyntax-only - 2>/dev/null; then
+    x265_sve2=OFF
+fi
 (cd x265 && cmake -S source -B build \
     -DCMAKE_INSTALL_PREFIX="$depprefix" -DCMAKE_BUILD_TYPE=Release \
-    -DENABLE_SHARED=OFF -DENABLE_CLI=OFF \
+    -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_SVE2="$x265_sve2" \
     && cmake --build build -j "$JOBS" && cmake --install build)
 
 curl -fsSL -o svtav1.tar.gz \
