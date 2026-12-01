@@ -1,6 +1,6 @@
 --- a/fftools/ffmpeg_filter.c
 +++ b/fftools/ffmpeg_filter.c
-@@ -2653,9 +2653,20 @@
+@@ -2656,10 +2656,21 @@
      if (!fgt->got_frame) {
          AVFrame *frame = fgt->frame;
          FrameData *fd;
@@ -8,7 +8,7 @@
  
          frame->time_base   = ofp->tb_out;
          frame->format      = ofp->format;
-+
+ 
 +        ofp_fmt_desc = av_pix_fmt_desc_get(ofp->format);
 +        // a dummy frame with HW pixel format requires a valid hw_frames_ctx
 +        if (ofp_fmt_desc && (ofp_fmt_desc->flags & AV_PIX_FMT_FLAG_HWACCEL)) {
@@ -18,6 +18,7 @@
 +            if (ret < 0)
 +                return ret;
 +        }
- 
++
          frame->width               = ofp->width;
          frame->height              = ofp->height;
+         frame->sample_aspect_ratio = ofp->sample_aspect_ratio;

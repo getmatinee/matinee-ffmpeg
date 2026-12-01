@@ -35,9 +35,9 @@ The container uses Debian trixie, which is built on glibc. Alpine cannot be used
 
 ## Versions
 
-Pinned once in [`versions.env`](versions.env), sourced by the three build scripts and `validate.sh`. The current base is **upstream FFmpeg 9.0.2**, with a SHA-256 pin checked before extraction on every platform. Windows records each download's URL and content hash, so an existing `WORKDIR` cannot silently reuse a stale or damaged archive. Override both `FFMPEG_VERSION` and `FFMPEG_SHA256` when evaluating another release.
+Pinned once in [`versions.env`](versions.env), sourced by the three build scripts and `validate.sh`. The current base is **upstream FFmpeg 9.0.3**, with a SHA-256 pin checked before extraction on every platform. Windows records each download's URL and content hash, so an existing `WORKDIR` cannot silently reuse a stale or damaged archive. Override both `FFMPEG_VERSION` and `FFMPEG_SHA256` when evaluating another release.
 
-The NVIDIA headers are pinned to `n13.0.19.0`, which corresponds to Video Codec SDK 13.0 and requires NVIDIA driver 570 or newer on Linux and Windows. SDK 13.1 requires driver 610, so it is not used. The driver requirements are recorded in the [upstream header release](https://github.com/FFmpeg/nv-codec-headers/tree/n13.0.19.0).
+The NVIDIA headers are pinned to `n13.0.19.1`, which corresponds to Video Codec SDK 13.0 and requires NVIDIA driver 570 or newer on Linux and Windows. SDK 13.1 requires driver 610, so it is not used. The driver requirements are recorded in the [upstream header release](https://github.com/FFmpeg/nv-codec-headers/tree/n13.0.19.0).
 
 ## Windows dependency cache
 
@@ -77,7 +77,7 @@ The GitHub validation workflow runs the CPU and CUDA suites. The image publicati
 
 ## Container image
 
-Release images are published as `getmatinee/matinee-ffmpeg` on Docker Hub and as `ghcr.io/getmatinee/matinee-ffmpeg`, tagged with the FFmpeg version, the FFmpeg version and build date such as `9.0.2-20261207`, the commit SHA and `latest`. The backend image consumes the Docker Hub image by default through its `FFMPEG_IMAGE` build argument, so nothing needs to be built here for a normal deployment.
+Release images are published as `getmatinee/matinee-ffmpeg` on Docker Hub and as `ghcr.io/getmatinee/matinee-ffmpeg`, tagged with the FFmpeg version, the FFmpeg version and build date such as `9.0.3-20261207`, the commit SHA and `latest`. The backend image consumes the Docker Hub image by default through its `FFMPEG_IMAGE` build argument, so nothing needs to be built here for a normal deployment.
 
 To build a local image variant from the root of this repository, run the following command. It produces the image `matinee-ffmpeg:local` with FFmpeg under `/opt/matinee-ffmpeg`:
 
