@@ -9,6 +9,7 @@
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 import time
@@ -174,13 +175,18 @@ def gpu(ffmpeg, ffprobe, directory):
     print("PASS PQ and HLG: HEVC NVDEC -> scale_cuda -> tonemap_cuda -> H.264 NVENC")
 
 
+def pinned_version():
+    pins = pathlib.Path(__file__).resolve().parent.parent / "versions.env"
+    return re.search(r'^FFMPEG_VERSION="\$\{FFMPEG_VERSION:-([^}]+)\}"', pins.read_text(), re.M).group(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ffmpeg")
     parser.add_argument("ffprobe")
     parser.add_argument("--gpu", action="store_true")
-    parser.add_argument("--version", default="9.0.2",
-                        help="expected FFmpeg version, normally from versions.env")
+    parser.add_argument("--version", default=pinned_version(),
+                        help="expected FFmpeg version, the pinned version is in versions.env")
     args = parser.parse_args()
     expected = f"{args.version}-Matinee"
     assert expected in run(args.ffmpeg, "-version")

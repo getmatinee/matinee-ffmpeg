@@ -10,18 +10,18 @@
  
  atomic_uint nb_output_dumped = 0;
  
-@@ -116,6 +119,10 @@
- 
+@@ -117,6 +120,10 @@
  Decoder     **decoders;
  int        nb_decoders;
-+
+ 
 +static int64_t paused_start;
 +static int64_t paused_time;
 +atomic_int transcode_paused = 0;
- 
++
  #if HAVE_TERMIOS_H
  
-@@ -819,6 +826,22 @@
+ /* init terminal so that we can grab keys */
+@@ -829,6 +836,22 @@
  #endif
  }
  
@@ -44,7 +44,7 @@
  static int check_keyboard_interaction(int64_t cur_time)
  {
      int i, key;
-@@ -835,6 +858,11 @@
+@@ -845,6 +868,11 @@
      }
      if (key == '+') av_log_set_level(av_log_get_level()+10);
      if (key == '-') av_log_set_level(av_log_get_level()-10);
@@ -56,7 +56,7 @@
      if (key == 'c' || key == 'C'){
          char buf[4096], target[64], command[256], arg[256] = {0};
          double time;
-@@ -874,7 +902,9 @@
+@@ -884,7 +912,9 @@
                          "c      Send command to first matching filter supporting it\n"
                          "C      Send/Queue command to all matching filters\n"
                          "h      dump packets/hex press to cycle through the 3 states\n"
@@ -66,15 +66,14 @@
                          "s      Show QP histogram\n"
          );
      }
-@@ -904,20 +934,27 @@
+@@ -914,20 +944,27 @@
      timer_start = av_gettime_relative();
  
      while (!sch_wait(sch, stats_period, &transcode_ts)) {
 -        int64_t cur_time= av_gettime_relative();
--
--        if (received_nb_signals)
 +        int64_t cur_time= gettime_relative_minus_pause();
-+
+ 
+-        if (received_nb_signals)
 +        if (received_nb_signals) {
 +            unpause_transcoding();
              break;
@@ -99,7 +98,7 @@
      ret = sch_stop(sch, &transcode_ts);
  
      /* write the trailer if needed */
-@@ -929,9 +966,14 @@
+@@ -939,11 +976,16 @@
      term_exit();
  
      /* dump report by using the first video and audio streams */
@@ -107,14 +106,16 @@
 +    print_report(1, timer_start, gettime_relative_minus_pause(), transcode_ts);
  
      return ret;
-+}
-+
+ }
+ 
 +static int64_t gettime_relative_minus_pause(void)
 +{
 +    return (paused_start ? paused_start : av_gettime_relative()) - paused_time;
- }
- 
++}
++
  static BenchmarkTimeStamps get_benchmark_time_stamps(void)
+ {
+     BenchmarkTimeStamps time_stamps = { av_gettime_relative() };
 --- a/fftools/ffmpeg.h
 +++ b/fftools/ffmpeg.h
 @@ -772,6 +772,8 @@

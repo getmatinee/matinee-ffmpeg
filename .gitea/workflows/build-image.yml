@@ -17,6 +17,9 @@ on:
       - tests/**
       - validate.sh
       - .gitea/workflows/build-image.yml
+  # Mondays at 01:00 UTC -> four hours before the weekly server image that copies ffmpeg from this one
+  schedule:
+    - cron: '0 1 * * 1'
   workflow_dispatch:
 
 jobs:
@@ -54,6 +57,7 @@ jobs:
             exit 1
           fi
           echo "version=$FFMPEG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "stamp=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
 
       - name: Build multi-arch manifest locally
         env:
@@ -98,6 +102,7 @@ jobs:
           DEST="docker://docker.io/$DH_NS/$DH_REPO"
           podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ github.sha }}"
           podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}"
+          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}-${{ steps.version.outputs.stamp }}"
           podman manifest push --all "$LOCAL_MANIFEST" "$DEST:latest"
 
       - name: Push to GHCR
@@ -110,4 +115,5 @@ jobs:
           DEST="docker://ghcr.io/$GHCR_NS/$GHCR_REPO"
           podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ github.sha }}"
           podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}"
+          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}-${{ steps.version.outputs.stamp }}"
           podman manifest push --all "$LOCAL_MANIFEST" "$DEST:latest"
