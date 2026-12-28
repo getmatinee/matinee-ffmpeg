@@ -1,0 +1,8 @@
+*
+!Containerfile
+!Containerfile.windows
+!versions.env
+!common.sh
+!build-debian.sh
+!patches/
+!patches/**

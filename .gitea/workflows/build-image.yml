@@ -17,7 +17,7 @@ on:
       - tests/**
       - validate.sh
       - .gitea/workflows/build-image.yml
-  # Mondays at 01:00 UTC -> four hours before the weekly server image that copies ffmpeg from this one
+  # Mondays at 01:00 UTC four hours before the weekly server image that copies ffmpeg from this one
   schedule:
     - cron: '0 1 * * 1'
   workflow_dispatch:
