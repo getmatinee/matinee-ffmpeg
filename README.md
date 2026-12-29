@@ -35,7 +35,7 @@ The container uses Debian trixie, which is built on glibc. Alpine cannot be used
 
 ## Versions
 
-Pinned once in [`versions.env`](versions.env), sourced by the three build scripts and `validate.sh`. The current base is **upstream FFmpeg 9.0.3**, with a SHA-256 pin checked before extraction on every platform. Windows records each download's URL and content hash, so an existing `WORKDIR` cannot silently reuse a stale or damaged archive. Override both `FFMPEG_VERSION` and `FFMPEG_SHA256` when evaluating another release.
+Pinned once in [`versions.env`](versions.env), sourced by the three build scripts and `validate.sh`. The current base is **upstream FFmpeg 9.0.3**, with a SHA-256 pin checked before extraction on every platform. The builds download the source from ffmpeg.org and fall back to the copy attached to the `v<version>` release of this repository, so attach the source archive there when the version changes. Windows records each download's URL and content hash, so an existing `WORKDIR` cannot silently reuse a stale or damaged archive. Override both `FFMPEG_VERSION` and `FFMPEG_SHA256` when evaluating another release.
 
 The NVIDIA headers are pinned to `n13.0.19.1`, which corresponds to Video Codec SDK 13.0 and requires NVIDIA driver 570 or newer on Linux and Windows. SDK 13.1 requires driver 610, so it is not used. The driver requirements are recorded in the [upstream header release](https://github.com/FFmpeg/nv-codec-headers/tree/n13.0.19.0).
 
@@ -73,7 +73,7 @@ python3 tests/smoke.py /path/to/ffmpeg /path/to/ffprobe --gpu
 
 The GPU test requires an NVIDIA GPU and the runtime encode and decode libraries. It also checks empty hardware output and the visible dimensions of shared frames composited by `overlay_cuda`, and fails if a required pipeline cannot run. To verify error propagation, run `python3 tests/cuda_faults.py /path/to/configured-ffmpeg-build`: it rebuilds instrumented copies in a temporary directory and requires the production build dependencies and a working NVIDIA GPU.
 
-The GitHub validation workflow runs the CPU and CUDA suites. The image publication workflow, `.gitea/workflows/build-image.yml`, builds the amd64 and arm64 images, runs `validate.sh --cpu` inside the amd64 image and the smoke suite against the binaries of both architectures, and pushes only after these pass. It runs on a change to the build files on `main`, on request, and every Monday at 01:00 UTC, so the image picks up the current packages of its base. Hardware runtime checks still require the matching devices.
+The GitHub validation workflow runs the CPU and CUDA suites. The image publication workflow, `.gitea/workflows/build-image.yml`, builds the amd64 and arm64 images, runs `validate.sh --cpu` inside the amd64 image and the smoke suite against the binaries of both architectures, and pushes only after these pass. It runs on a change to the build files on `main`, on request, and every Monday at 01:00 UTC from `main`, so the image picks up the current packages of its base. A run on another branch only builds and validates. Hardware runtime checks still require the matching devices.
 
 ## Container image
 

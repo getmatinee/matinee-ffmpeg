@@ -54,7 +54,7 @@ curl() {
     while [ "$#" -gt 0 ]; do
         case "$1" in
             -o) output="$2"; shift 2 ;;
-            --retry) shift 2 ;;
+            --retry | --connect-timeout) shift 2 ;;
             -*) shift ;;
             *) url="$1"; shift ;;
         esac
@@ -85,6 +85,42 @@ fetch_cached version-2 dependency.tar
 rm dependency.tar.source
 fetch_cached version-2 dependency.tar
 [ "$(wc -l < downloads)" -eq 6 ]
+
+# The FFmpeg source comes from the release page when ffmpeg.org drops the connection, under the same checksum
+mkdir fallback
+(
+    cd fallback
+    mkdir "ffmpeg-$FFMPEG_VERSION"
+    printf 'source\n' > "ffmpeg-$FFMPEG_VERSION/marker"
+    tar -cJf mirror.tar.xz "ffmpeg-$FFMPEG_VERSION"
+    curl() {
+        local output= url=
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                -o) output="$2"; shift 2 ;;
+                --retry | --connect-timeout) shift 2 ;;
+                -*) shift ;;
+                *) url="$1"; shift ;;
+            esac
+        done
+        printf '%s\n' "$url" >> downloads
+        case "$url" in
+            https://ffmpeg.org/*) printf 'partial' > "$output"; return 35 ;;
+            *) cp mirror.tar.xz "$output" ;;
+        esac
+    }
+    if fetch_ffmpeg > mismatch.log 2>&1; then
+        echo 'incorrect checksum of the fallback was accepted' >&2; exit 1
+    fi
+    grep -q 'checksum mismatch' mismatch.log
+    rm downloads "ffmpeg-$FFMPEG_VERSION.tar.xz"
+    FFMPEG_SHA256="$(sha256sum < mirror.tar.xz | cut -d ' ' -f1)"
+    fetch_ffmpeg
+    grep -qx source ffmpeg/marker
+    [ "$(wc -l < downloads)" -eq 2 ]
+    [ ! -f "ffmpeg-$FFMPEG_VERSION.tar.xz.tmp" ]
+)
+echo 'PASS fallback source and its checksum'
 
 printf recipe-1 > recipe
 key1="$(printf version-1 | build_cache_key recipe)"
