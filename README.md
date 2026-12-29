@@ -73,7 +73,7 @@ python3 tests/smoke.py /path/to/ffmpeg /path/to/ffprobe --gpu
 
 The GPU test requires an NVIDIA GPU and the runtime encode and decode libraries. It also checks empty hardware output and the visible dimensions of shared frames composited by `overlay_cuda`, and fails if a required pipeline cannot run. To verify error propagation, run `python3 tests/cuda_faults.py /path/to/configured-ffmpeg-build`: it rebuilds instrumented copies in a temporary directory and requires the production build dependencies and a working NVIDIA GPU.
 
-The GitHub validation workflow runs the CPU and CUDA suites. The image publication workflow, `.gitea/workflows/build-image.yml`, builds the amd64 and arm64 images, runs `validate.sh --cpu` inside the amd64 image and the smoke suite against the binaries of both architectures, and pushes only after these pass. It runs on a change to the build files on `main`, on request, and every Monday at 01:00 UTC, so the image picks up the current packages of its base. Hardware runtime checks still require the matching devices.
+The GitHub validation workflow runs the CPU and CUDA suites. The image publication workflow, `.gitea/workflows/build-image.yml`, builds the amd64 and arm64 images, runs `validate.sh --cpu` inside the amd64 image and the smoke suite against the binaries of both architectures, and pushes only after these pass. It runs on a change to the build files on `main`, on request, and every Monday at 01:00 UTC from `main`, so the image picks up the current packages of its base. A run on another branch only builds and validates. Hardware runtime checks still require the matching devices.
 
 ## Container image
 

@@ -3,7 +3,7 @@
 # License: AGPL-3.0-or-later
 # https://github.com/getmatinee/matinee
 
-name: Build multi-arch image and push to Docker Hub and GHCR
+name: Build multi-arch image and push to Docker Hub, GHCR and Harbor
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
       - tests/**
       - validate.sh
       - .gitea/workflows/build-image.yml
-  # Mondays at 01:00 UTC four hours before the weekly server image that copies ffmpeg from this one
+  # Mondays at 01:00 UTC, four hours before the weekly server image that copies ffmpeg from this one
   schedule:
     - cron: '0 1 * * 1'
   workflow_dispatch:
@@ -26,7 +26,10 @@ jobs:
   build:
     runs-on: linux_amd64
     steps:
+      # Scheduled runs start on the default branch dev, and only main is published
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'main' || '' }}
 
       - name: Enable binfmt/QEMU for cross-arch RUN steps
         run: |
@@ -48,6 +51,15 @@ jobs:
         run: |
           echo "$GHCR_TOKEN" | podman login ghcr.io --username "$GHCR_USER" --password-stdin
 
+      - name: Login to Harbor
+        if: ${{ vars.HARBOR_REGISTRY && secrets.HARBOR_USERNAME && secrets.HARBOR_TOKEN }}
+        env:
+          HARBOR_REGISTRY: ${{ vars.HARBOR_REGISTRY }}
+          HARBOR_USER: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_TOKEN: ${{ secrets.HARBOR_TOKEN }}
+        run: |
+          echo "$HARBOR_TOKEN" | podman login "$HARBOR_REGISTRY" --username "$HARBOR_USER" --password-stdin
+
       - name: Extract version
         id: version
         run: |
@@ -56,8 +68,14 @@ jobs:
             echo "Failed to read FFMPEG_VERSION from versions.env" >&2
             exit 1
           fi
+          revision="$(git rev-parse HEAD)"
+          tags=""
+          if [ "${GITHUB_EVENT_NAME:-}" = "schedule" ] || [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+            tags="$revision $FFMPEG_VERSION $FFMPEG_VERSION-$(date -u +%Y%m%d) latest"
+          fi
           echo "version=$FFMPEG_VERSION" >> "$GITHUB_OUTPUT"
-          echo "stamp=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
       - name: Build multi-arch manifest locally
         env:
@@ -70,7 +88,7 @@ jobs:
             --label org.opencontainers.image.title=matinee-ffmpeg \
             --label org.opencontainers.image.source=https://github.com/getmatinee/matinee-ffmpeg \
             --label org.opencontainers.image.version="${{ steps.version.outputs.version }}" \
-            --label org.opencontainers.image.revision="${{ github.sha }}" \
+            --label org.opencontainers.image.revision="${{ steps.version.outputs.revision }}" \
             --label org.opencontainers.image.created="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --label org.opencontainers.image.licenses=GPL-3.0-or-later \
             -f Containerfile .
@@ -93,27 +111,41 @@ jobs:
           done
 
       - name: Push to Docker Hub
-        if: ${{ secrets.DOCKERHUB_USERNAME && secrets.DOCKERHUB_TOKEN }}
+        if: ${{ steps.version.outputs.tags && secrets.DOCKERHUB_USERNAME && secrets.DOCKERHUB_TOKEN }}
         env:
           DH_NS: ${{ secrets.DOCKERHUB_USERNAME }}
           DH_REPO: matinee-ffmpeg
+          TAGS: ${{ steps.version.outputs.tags }}
           LOCAL_MANIFEST: localhost/matinee-ffmpeg:${{ github.sha }}
         run: |
           DEST="docker://docker.io/$DH_NS/$DH_REPO"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ github.sha }}"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}-${{ steps.version.outputs.stamp }}"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:latest"
+          for tag in $TAGS; do
+            podman manifest push --all "$LOCAL_MANIFEST" "$DEST:$tag"
+          done
 
       - name: Push to GHCR
-        if: ${{ secrets.GHCR_USERNAME && secrets.GHCR_TOKEN }}
+        if: ${{ steps.version.outputs.tags && secrets.GHCR_USERNAME && secrets.GHCR_TOKEN }}
         env:
           GHCR_NS: getmatinee
           GHCR_REPO: matinee-ffmpeg
+          TAGS: ${{ steps.version.outputs.tags }}
           LOCAL_MANIFEST: localhost/matinee-ffmpeg:${{ github.sha }}
         run: |
           DEST="docker://ghcr.io/$GHCR_NS/$GHCR_REPO"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ github.sha }}"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:${{ steps.version.outputs.version }}-${{ steps.version.outputs.stamp }}"
-          podman manifest push --all "$LOCAL_MANIFEST" "$DEST:latest"
+          for tag in $TAGS; do
+            podman manifest push --all "$LOCAL_MANIFEST" "$DEST:$tag"
+          done
+
+      - name: Push to Harbor
+        if: ${{ steps.version.outputs.tags && vars.HARBOR_REGISTRY && vars.HARBOR_PROJECT && secrets.HARBOR_USERNAME && secrets.HARBOR_TOKEN }}
+        env:
+          HARBOR_REGISTRY: ${{ vars.HARBOR_REGISTRY }}
+          HARBOR_PROJECT: ${{ vars.HARBOR_PROJECT }}
+          HARBOR_REPO: matinee-ffmpeg
+          TAGS: ${{ steps.version.outputs.tags }}
+          LOCAL_MANIFEST: localhost/matinee-ffmpeg:${{ github.sha }}
+        run: |
+          DEST="docker://$HARBOR_REGISTRY/$HARBOR_PROJECT/$HARBOR_REPO"
+          for tag in $TAGS; do
+            podman manifest push --all "$LOCAL_MANIFEST" "$DEST:$tag"
+          done
