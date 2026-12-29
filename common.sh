@@ -53,11 +53,18 @@ prune_dependency_cache() {
 }
 
 fetch_ffmpeg() {
-    local archive="ffmpeg-${FFMPEG_VERSION}.tar.xz"
+    local archive="ffmpeg-${FFMPEG_VERSION}.tar.xz" base
     if [ ! -f "$archive" ]; then
-        curl -fsSL --retry 3 -o "$archive.tmp" \
-            "https://ffmpeg.org/releases/$archive" || return 1
-        mv "$archive.tmp" "$archive"
+        # The release page holds a copy because ffmpeg.org drops many connections from hosted CI runners, and the checksum covers both
+        for base in "https://ffmpeg.org/releases" \
+            "https://github.com/getmatinee/matinee-ffmpeg/releases/download/v${FFMPEG_VERSION}"; do
+            if curl -fsSL --retry 3 --connect-timeout 20 -o "$archive.tmp" "$base/$archive"; then
+                mv "$archive.tmp" "$archive"
+                break
+            fi
+            rm -f "$archive.tmp"
+        done
+        [ -f "$archive" ] || return 1
     fi
     printf '%s  %s\n' "$FFMPEG_SHA256" "$archive" | sha256sum --check --status || {
         echo "FFmpeg source checksum mismatch: $archive" >&2
